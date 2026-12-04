@@ -4,10 +4,10 @@ Multi-Layer Perceptron (MLP) for XOR Classification
 A small MLP implemented from scratch using NumPy.
 
 Architecture: 2 input features -> 16 neurons -> 8 neurons -> 1 output
-Hidden activation: ReLU
-Output activation: Sigmoid
-Loss: Binary Cross-Entropy
-Optimizer: Adam
+Hidden activation: ReLU | Output activation: Sigmoid
+Loss: Binary Cross-Entropy | Optimizer: Adam
+
+Also includes truth-table implementations of AND, OR, NAND, NOR, XOR and XNOR.
 
 Install:
     pip install numpy
@@ -18,6 +18,59 @@ Run:
 
 import numpy as np
 
+
+# ---------------------------------------------------------------------
+# PART 1: Logic gate functions and truth tables
+# ---------------------------------------------------------------------
+
+def AND(a, b):
+    return int(a and b)
+
+
+def OR(a, b):
+    return int(a or b)
+
+
+def NAND(a, b):
+    return int(not (a and b))
+
+
+def NOR(a, b):
+    return int(not (a or b))
+
+
+def XOR(a, b):
+    return int(a != b)
+
+
+def XNOR(a, b):
+    return int(a == b)
+
+
+def show_all_gate_truth_tables():
+    gates = {
+        "AND": AND,
+        "OR": OR,
+        "NAND": NAND,
+        "NOR": NOR,
+        "XOR": XOR,
+        "XNOR": XNOR,
+    }
+
+    print("\nLOGIC GATE TRUTH TABLES")
+    print("=" * 48)
+
+    for gate_name, gate_function in gates.items():
+        print(f"\n{gate_name} GATE")
+        print("A  B  Output")
+        print("-" * 16)
+        for a, b in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+            print(f"{a}  {b}    {gate_function(a, b)}")
+
+
+# ---------------------------------------------------------------------
+# PART 2: MLP implementation using NumPy
+# ---------------------------------------------------------------------
 
 def sigmoid(x):
     """Numerically stable sigmoid activation."""
@@ -39,12 +92,12 @@ def binary_cross_entropy(y_true, y_pred):
 
 
 class MLP:
-    def __init__(self, input_size=2, hidden1=16, hidden2=8, output_size=1,
-                 learning_rate=0.01):
+    def __init__(self, input_size=2, hidden1=16, hidden2=8,
+                 output_size=1, learning_rate=0.01, seed=42):
         self.lr = learning_rate
+        rng = np.random.default_rng(seed)
 
-        # He initialization is suitable for ReLU hidden layers.
-        rng = np.random.default_rng(42)
+        # He initialization for ReLU hidden layers.
         self.W1 = rng.normal(0, np.sqrt(2 / input_size), (input_size, hidden1))
         self.b1 = np.zeros((1, hidden1))
         self.W2 = rng.normal(0, np.sqrt(2 / hidden1), (hidden1, hidden2))
@@ -62,7 +115,6 @@ class MLP:
         self.step = 0
 
     def forward(self, X):
-        """Forward propagation: input -> hidden layers -> output."""
         self.Z1 = X @ self.W1 + self.b1
         self.A1 = relu(self.Z1)
 
@@ -74,10 +126,9 @@ class MLP:
         return self.A3
 
     def backward(self, X, y):
-        """Backpropagation: calculate gradients using the chain rule."""
         n = X.shape[0]
 
-        # For sigmoid output + binary cross-entropy.
+        # Sigmoid + binary cross-entropy derivative.
         dZ3 = (self.A3 - y) / n
         dW3 = self.A2.T @ dZ3
         db3 = np.sum(dZ3, axis=0, keepdims=True)
@@ -99,7 +150,6 @@ class MLP:
         }
 
     def update_parameters(self, gradients):
-        """Update weights and biases using Adam."""
         self.step += 1
 
         for name in self.parameters:
@@ -132,22 +182,20 @@ class MLP:
                 )
 
     def predict(self, X):
-        probabilities = self.forward(X)
-        return (probabilities >= 0.5).astype(int)
+        return (self.forward(X) >= 0.5).astype(int)
 
 
 def create_xor_dataset(samples=1000, seed=7):
-    """Generate a noisy 2D XOR dataset."""
+    """Generate a 2D XOR dataset."""
     rng = np.random.default_rng(seed)
     X = rng.uniform(-1.0, 1.0, size=(samples, 2))
     y = ((X[:, 0] * X[:, 1]) > 0).astype(int).reshape(-1, 1)
     return X, y
 
 
-def main():
+def train_xor_mlp():
     X, y = create_xor_dataset(samples=1000)
 
-    # Shuffle and split into training and test sets.
     rng = np.random.default_rng(21)
     indices = rng.permutation(len(X))
     split = int(0.8 * len(X))
@@ -158,21 +206,22 @@ def main():
 
     model = MLP(learning_rate=0.01)
 
-    print("Training MLP on the XOR dataset...")
+    print("\nTRAINING MLP ON XOR DATASET")
+    print("=" * 48)
     model.train(X_train, y_train, epochs=3000, print_every=500)
 
     predictions = model.predict(X_test)
     test_accuracy = np.mean(predictions == y_test)
 
-    print("\nTest Results")
+    print("\nXOR Test Results")
     print("-" * 35)
     print(f"Test samples : {len(X_test)}")
     print(f"Test accuracy: {test_accuracy * 100:.2f}%")
 
-    print("\nFirst 10 predictions:")
-    for actual, predicted in zip(y_test[:10].flatten(),
-                                 predictions[:10].flatten()):
-        print(f"Actual: {actual} | Predicted: {predicted}")
+
+def main():
+    show_all_gate_truth_tables()
+    train_xor_mlp()
 
 
 if __name__ == "__main__":
